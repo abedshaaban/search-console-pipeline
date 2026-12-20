@@ -131,6 +131,22 @@ Use the exact property identifier shown in Search Console:
 
 ## Commands
 
+Bring a project up to date in one step:
+
+```bash
+pnpm run sync -- --project my-project
+pnpm run sync -- --project my-project --dry-run
+pnpm run sync -- --project my-project --engine google
+```
+
+`sync` finds the last day already stored for each enabled source and pulls
+everything from there up to the lookback day, for Google and Bing. A source with
+no stored data gets its last 28 days. Bing days are re-pulled for the previous
+two weeks, because Bing publishes weekly and days first stored as empty can gain
+rows later. `--dry-run` prints the date ranges without calling either API.
+
+The commands below pull a specific engine or date range.
+
 Verify Google access without pulling data:
 
 ```bash

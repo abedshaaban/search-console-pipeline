@@ -5,11 +5,11 @@ import { loadBingApiKey, loadStorageConfig } from "./config/env";
 import { rebuildEngineYearlyOutputs, writeOutputs } from "./outputPipeline";
 import { parseCliArgs } from "./utils/dateUtils";
 
-async function main(): Promise<void> {
+export async function main(argv: string[] = process.argv.slice(2)): Promise<void> {
   try {
     const config = loadStorageConfig();
     const apiKey = loadBingApiKey();
-    const args = parseCliArgs(process.argv.slice(2), config.defaultLookbackDays);
+    const args = parseCliArgs(argv, config.defaultLookbackDays);
     const all = getBingSources();
     const sources = args.sourceId ? [getBingSource(args.sourceId)] : args.all ? all.filter(({ enabled }) => enabled) : [all.find(({ enabled }) => enabled) ?? all[0]];
     if (!sources[0]) throw new Error("No Bing sources are configured.");
@@ -28,4 +28,4 @@ async function main(): Promise<void> {
     process.exitCode = 1;
   }
 }
-void main();
+if (require.main === module) void main();

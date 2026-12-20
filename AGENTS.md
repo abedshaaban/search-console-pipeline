@@ -7,4 +7,5 @@ CLI that pulls Google Search Console and Bing Webmaster Tools data for several p
 - Output is written into each project's own folder, never into this repository.
 - Pick the project with `--project <id>` on every command once there is more than one project file.
 - `.env` holds API keys and `projects/*.json` hold credential paths and property details. Do not print, copy or commit them.
-- `gsc:pull` and `bing:pull` call the live APIs and write into the project's output folder. `gsc:verify` and `bing:verify` only check access.
+- To bring a project up to date, run `pnpm run sync -- --project <id>`. It pulls from the last stored day until now for both engines; add `--dry-run` to see the date ranges first.
+- `sync`, `gsc:pull` and `bing:pull` call the live APIs and write into the project's output folder. `gsc:verify` and `bing:verify` only check access.
