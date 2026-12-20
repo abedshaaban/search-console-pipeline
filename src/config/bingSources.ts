@@ -1,8 +1,6 @@
-import fs from "node:fs";
-import path from "node:path";
 import { GscSource } from "../types";
+import { getProject } from "./project";
 
-const DEFAULT_PATH = "bing-sources.json";
 let cached: GscSource[] | undefined;
 
 export function getBingSources(): GscSource[] {
@@ -17,17 +15,7 @@ export function getBingSource(id: string): GscSource {
 }
 
 function load(): GscSource[] {
-  const filePath = path.resolve(process.cwd(), process.env.BING_SOURCES_CONFIG ?? DEFAULT_PATH);
-  if (!fs.existsSync(filePath)) {
-    throw new Error(`Missing Bing sources config at ${filePath}. Copy bing-sources.example.json to bing-sources.json first.`);
-  }
-  const value: unknown = JSON.parse(fs.readFileSync(filePath, "utf8"));
-  const rows = Array.isArray(value)
-    ? value
-    : typeof value === "object" && value !== null && Array.isArray((value as { sources?: unknown }).sources)
-      ? (value as { sources: unknown[] }).sources
-      : undefined;
-  if (!rows) throw new Error(`Invalid Bing sources config at ${filePath}.`);
+  const rows = getProject().bing;
   const sources = rows.map((row): GscSource => {
     if (typeof row !== "object" || row === null) throw new Error("Each Bing source must be an object.");
     const item = row as Record<string, unknown>;

@@ -1,5 +1,9 @@
 {
-  "sources": [
+  "label": "Example Project",
+  "outputPath": "/absolute/path/to/the/project/folder",
+  "googleCredentials": "/absolute/path/to/google-service-account.json",
+  "bingApiKeyEnv": "BING_WEBMASTER_API_KEY",
+  "google": [
     {
       "id": "main-site",
       "label": "Main Site",
@@ -27,6 +31,16 @@
           "expression": "https://blog.example.com/"
         }
       ]
+    }
+  ],
+  "bing": [
+    {
+      "id": "main-site",
+      "label": "Main Site",
+      "siteUrl": "https://example.com/",
+      "type": "main",
+      "enabled": true,
+      "brandQueryRegex": "\\b(?:example|example brand)\\b"
     }
   ]
 }

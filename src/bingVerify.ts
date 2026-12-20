@@ -1,11 +1,10 @@
-import "dotenv/config";
 import { BingWebmasterClient } from "./bing/bingClient";
 import { getBingSources } from "./config/bingSources";
+import { loadBingApiKey } from "./config/env";
 
 async function main(): Promise<void> {
   try {
-    const key = process.env.BING_WEBMASTER_API_KEY?.trim();
-    if (!key) throw new Error("Missing required environment variable: BING_WEBMASTER_API_KEY");
+    const key = loadBingApiKey();
     const sites = await new BingWebmasterClient(key).get<Array<{ Url?: string }>>("GetUserSites", {});
     const accessible = new Set(sites.map(({ Url }) => Url).filter(Boolean));
     let failed = false;

@@ -1,12 +1,5 @@
-import fs from "node:fs";
-import path from "node:path";
 import { GscPageFilter, GscSource } from "../types";
-
-interface GscSourcesFile {
-  sources: GscSource[];
-}
-
-const DEFAULT_SOURCES_CONFIG_PATH = "gsc-sources.json";
+import { getProject } from "./project";
 
 let cachedSources: GscSource[] | undefined;
 
@@ -31,7 +24,7 @@ export function getDefaultSource(): GscSource {
   const gscSources = getGscSources();
   const source = gscSources.find((candidate) => candidate.enabled) ?? gscSources[0];
   if (!source) {
-    throw new Error("No GSC sources are configured.");
+    throw new Error(`No Google sources are configured in ${getProject().filePath}.`);
   }
 
   return source;
@@ -60,7 +53,7 @@ export function validateSource(source: GscSource): void {
 
   if (source.siteUrl.includes("example.")) {
     throw new Error(
-      `Source "${source.id}" still uses an example siteUrl. Update ${getSourcesConfigPath()} first.`,
+      `Source "${source.id}" still uses an example siteUrl. Update ${getProject().filePath} first.`,
     );
   }
 
@@ -86,49 +79,11 @@ export function validateSource(source: GscSource): void {
 }
 
 function loadSources(): GscSource[] {
-  const configPath = getSourcesConfigPath();
-  if (!fs.existsSync(configPath)) {
-    throw new Error(
-      `Missing GSC sources config at ${configPath}. Copy gsc-sources.example.json to gsc-sources.json, then add your own Search Console properties.`,
-    );
-  }
-
-  const parsed = parseSourcesFile(configPath);
-  const sources = Array.isArray(parsed) ? parsed : parsed.sources;
+  const project = getProject();
+  const sources = project.google.map(normalizeSource);
   sources.forEach(validateSource);
   ensureUniqueSourceIds(sources);
   return sources;
-}
-
-function getSourcesConfigPath(): string {
-  return path.resolve(process.cwd(), process.env.GSC_SOURCES_CONFIG ?? DEFAULT_SOURCES_CONFIG_PATH);
-}
-
-function parseSourcesFile(configPath: string): GscSourcesFile | GscSource[] {
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(fs.readFileSync(configPath, "utf8"));
-  } catch (error) {
-    throw new Error(
-      `Could not read GSC sources config at ${configPath}. ${
-        error instanceof Error ? error.message : String(error)
-      }`,
-    );
-  }
-
-  if (Array.isArray(parsed)) {
-    return parsed.map(normalizeSource);
-  }
-
-  if (isRecord(parsed) && Array.isArray(parsed.sources)) {
-    return {
-      sources: parsed.sources.map(normalizeSource),
-    };
-  }
-
-  throw new Error(
-    `Invalid GSC sources config at ${configPath}. Expected {"sources": [...]} or a source array.`,
-  );
 }
 
 function normalizeSource(value: unknown): GscSource {
