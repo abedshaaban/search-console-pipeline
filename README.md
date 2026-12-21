@@ -1,8 +1,8 @@
-# Google Search Console + Bing Webmaster Tools → Obsidian SEO Pipeline
+# Search Console Pipeline
 
-Export Google Search Console and Bing Webmaster Tools data into an Obsidian SEO knowledge base with CSV datasets, Markdown reports, and AI-ready content-idea files. The engines are stored separately under `SEO/GSC/` and `SEO/Bing/`, and every CSV includes an `engine` column.
+Export Google Search Console and Bing Webmaster Tools data for any number of projects into CSV datasets, Markdown reports, and AI-ready content-idea files. Each project writes into its own folder or Obsidian vault. The engines are stored separately under `SEO/GSC/` and `SEO/Bing/`, and every CSV includes an `engine` column.
 
-![Google Search Console to Obsidian SEO pipeline](docs/assets/gsc-obsidian-seo-pipeline.png)
+![Search Console pipeline](docs/assets/search-console-pipeline.png)
 
 ## Overview
 
@@ -19,31 +19,51 @@ This CLI turns Search Console exports into a repeatable SEO research workflow:
 - pnpm
 - A Google Cloud service account with read access to your Search Console properties
 - Optional: a Bing Webmaster Tools API key with access to verified sites
-- An Obsidian vault path for generated reports and datasets
+- A folder per project (for example an Obsidian vault) for generated reports and datasets
 
 ## Setup
 
 ```bash
 pnpm install
 cp .env.example .env
-cp gsc-sources.example.json gsc-sources.json
-cp bing-sources.example.json bing-sources.json
+cp projects/example.json projects/my-project.json
 ```
 
-`.env`, `gsc-sources.json`, and `bing-sources.json` are local-only files and are
-ignored by Git. Never put real API keys, credential paths, property details, or
-site-specific source configuration into the committed example files. Keep the
-example files populated with placeholders so other users can copy them safely.
+`.env` and every file in `projects/` except `example.json` are local-only and
+ignored by Git. Never put real API keys, credential paths, or property details
+into the committed example files.
 
-Fill in `.env`:
+## Projects
+
+One install serves any number of projects. Each project is one file,
+`projects/<id>.json`, holding its sites and where its output goes:
+
+```json
+{
+  "label": "My Project",
+  "outputPath": "/absolute/path/to/the/project/folder",
+  "googleCredentials": "/absolute/path/to/google-service-account.json",
+  "bingApiKeyEnv": "BING_WEBMASTER_API_KEY",
+  "google": [],
+  "bing": []
+}
+```
+
+- `outputPath` is the folder that receives `SEO/GSC/` and `SEO/Bing/`. Point it at the project's own folder or Obsidian vault, so each project keeps its own data. It must already exist.
+- `googleCredentials` is optional and falls back to `GOOGLE_APPLICATION_CREDENTIALS` in `.env`.
+- `bingApiKeyEnv` is optional and names the `.env` variable holding this project's Bing key. Give two projects different names when they use different Bing accounts.
+- `google` and `bing` are the source lists described below.
+
+To add a project, add a file. Then pick it on any command:
 
 ```bash
-OBSIDIAN_VAULT_PATH=/absolute/path/to/your/obsidian-vault
-GOOGLE_APPLICATION_CREDENTIALS=/absolute/path/to/google-service-account.json
-DEFAULT_LOOKBACK_DAYS=3
+pnpm run gsc:verify -- --project my-project
+pnpm run bing:pull -- --project my-project --all --last-days 30
 ```
 
-The CLI reads source definitions from `gsc-sources.json` in the project root. Set `GSC_SOURCES_CONFIG` if you want to keep that file somewhere else.
+`--project` also accepts a path to a JSON file kept somewhere else. With exactly
+one project file, `--project` can be left out. `SEARCH_CONSOLE_PROJECT` in
+`.env` sets a default when there are several.
 
 ## Bing Webmaster Tools
 
@@ -55,8 +75,7 @@ BING_WEBMASTER_API_KEY=your-api-key
 ```
 
 The real API key belongs only in your ignored `.env` file. Configure verified
-site URLs in the ignored `bing-sources.json`; `bing-sources.example.json` is the
-safe, committed setup template.
+site URLs in the `bing` list of the project file.
 
 Use the exact HTTP(S) site URL registered with Bing (Bing does not use Google's
 `sc-domain:` property syntax), then verify and pull it:
@@ -78,11 +97,11 @@ rows; empty outputs are retained as an audit trail.
 
 ## Sources
 
-Configure Search Console properties in `gsc-sources.json`:
+Configure Search Console properties in the `google` list of the project file:
 
 ```json
 {
-  "sources": [
+  "google": [
     {
       "id": "main-site",
       "label": "Main Site",
@@ -112,6 +131,22 @@ Use the exact property identifier shown in Search Console:
 
 ## Commands
 
+Bring a project up to date in one step:
+
+```bash
+pnpm run sync -- --project my-project
+pnpm run sync -- --project my-project --dry-run
+pnpm run sync -- --project my-project --engine google
+```
+
+`sync` finds the last day already stored for each enabled source and pulls
+everything from there up to the lookback day, for Google and Bing. A source with
+no stored data gets its last 28 days. Bing days are re-pulled for the previous
+two weeks, because Bing publishes weekly and days first stored as empty can gain
+rows later. `--dry-run` prints the date ranges without calling either API.
+
+The commands below pull a specific engine or date range.
+
 Verify Google access without pulling data:
 
 ```bash
@@ -128,7 +163,7 @@ pnpm run gsc:pull -- --source main-site --from 2026-03-01 --to 2026-06-20
 pnpm run gsc:pull -- --source main-site --date 2026-06-20
 ```
 
-Without `--source` or `--all`, the CLI uses the first enabled source in `gsc-sources.json`.
+Without `--source` or `--all`, the CLI uses the first enabled source of the project.
 
 Ranges are requested from Search Console one day at a time. Each day gets its own raw files and report, and the complete range also gets an aggregated snapshot.
 
@@ -140,7 +175,7 @@ pnpm run gsc:analyze -- --all
 pnpm run gsc:analyze -- --from 2026-06-01 --to 2026-06-20
 ```
 
-Because analysis is local, it only requires `OBSIDIAN_VAULT_PATH`; Google credentials are not required.
+Because analysis is local, it only needs the project's `outputPath`; Google credentials are not required.
 
 Rebuild yearly and combined datasets from stored daily snapshots:
 
@@ -166,6 +201,8 @@ Columns are `sourceId`, `sourceLabel`, `sourceType`, optional dimensions, `click
 For every dataset containing a query, a `non-branded-*.csv` counterpart is written. Reports include both top queries and top non-branded queries. Low-CTR, ranking, quick-win, and blog-idea sections use non-branded queries.
 
 ## Output
+
+Inside each project's `outputPath` (Bing uses the same tree under `SEO/Bing/`):
 
 ```text
 SEO/GSC/

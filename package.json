@@ -1,11 +1,12 @@
 {
-  "name": "gsc-obsidian-seo-pipeline",
+  "name": "search-console-pipeline",
   "version": "1.0.0",
-  "description": "Export Google Search Console and Bing Webmaster Tools data into an Obsidian SEO knowledge base.",
+  "description": "Export Google Search Console and Bing Webmaster Tools data for any number of projects into CSV datasets and Markdown reports.",
   "private": true,
   "packageManager": "pnpm@10.18.2",
   "main": "dist/cli.js",
   "scripts": {
+    "sync": "tsx src/sync.ts",
     "gsc:pull": "tsx src/cli.ts",
     "gsc:analyze": "tsx src/analyze.ts",
     "gsc:rebuild": "tsx src/rebuild.ts",

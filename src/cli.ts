@@ -9,10 +9,10 @@ import { rebuildYearlyOutputs, writeOutputs } from "./outputPipeline";
 import { GscDatasetResults, GscSource } from "./types";
 import { parseCliArgs } from "./utils/dateUtils";
 
-async function main(): Promise<void> {
+export async function main(argv: string[] = process.argv.slice(2)): Promise<void> {
   try {
     const config = loadConfig();
-    const args = parseCliArgs(process.argv.slice(2), config.defaultLookbackDays);
+    const args = parseCliArgs(argv, config.defaultLookbackDays);
     const sources = selectSources(args.sourceId, args.all);
     sources.forEach(validateSource);
 
@@ -81,4 +81,4 @@ async function pullSource(
   }
 }
 
-void main();
+if (require.main === module) void main();

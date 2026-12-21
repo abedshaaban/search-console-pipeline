@@ -1,3 +1,4 @@
+import { stripProjectArg } from "../config/project";
 import { DateRange } from "../types";
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
@@ -93,6 +94,7 @@ function parseOptions(args: string[]): Map<string, string | true> {
   const flags = new Set(["all"]);
   const values = new Set(["source", "date", "from", "to", "last-days"]);
 
+  args = stripProjectArg(args);
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
     if (arg === "--") {

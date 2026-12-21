@@ -1,13 +1,15 @@
 import dotenv from "dotenv";
 import { AppConfig, StorageConfig } from "../types";
 import { assertExistingDirectory, assertExistingFile } from "../utils/fileUtils";
+import { getProject } from "./project";
 
 dotenv.config();
 
 export function loadConfig(): AppConfig {
   const storageConfig = loadStorageConfig();
-  const googleApplicationCredentials = readRequiredEnv("GOOGLE_APPLICATION_CREDENTIALS");
-  assertExistingFile(googleApplicationCredentials, "GOOGLE_APPLICATION_CREDENTIALS");
+  const googleApplicationCredentials =
+    getProject().googleCredentials ?? readRequiredEnv("GOOGLE_APPLICATION_CREDENTIALS");
+  assertExistingFile(googleApplicationCredentials, "Google credentials file");
 
   return {
     ...storageConfig,
@@ -16,10 +18,11 @@ export function loadConfig(): AppConfig {
 }
 
 export function loadStorageConfig(): StorageConfig {
-  const obsidianVaultPath = readRequiredEnv("OBSIDIAN_VAULT_PATH");
+  const project = getProject();
+  const obsidianVaultPath = project.outputPath;
   const defaultLookbackDays = parseLookbackDays(process.env.DEFAULT_LOOKBACK_DAYS ?? "3");
 
-  assertExistingDirectory(obsidianVaultPath, "OBSIDIAN_VAULT_PATH");
+  assertExistingDirectory(obsidianVaultPath, `outputPath in ${project.filePath}`);
 
   return {
     obsidianVaultPath,
@@ -43,4 +46,9 @@ function parseLookbackDays(value: string): number {
   }
 
   return parsed;
+}
+
+export function loadBingApiKey(): string {
+  const name = getProject().bingApiKeyEnv;
+  return readRequiredEnv(name);
 }

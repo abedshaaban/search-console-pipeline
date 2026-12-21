@@ -9,12 +9,8 @@ coverage/
 .env
 .env.*
 !.env.example
-gsc-sources.json
-gsc-sources.*.json
-!gsc-sources.example.json
-bing-sources.json
-bing-sources.*.json
-!bing-sources.example.json
+projects/*.json
+!projects/example.json
 *.local
 *.pem
 *.key
